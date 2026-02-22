@@ -157,60 +157,122 @@ If no additional companies were provided, skip this stage.
 
 ---
 
-## FINAL OUTPUT FORMAT
+## FINAL OUTPUT: GENERATE HTML FILE AND OPEN IN BROWSER
 
-Present the analysis in this exact order using clean markdown formatting.
+After completing all research stages, you MUST generate a self-contained HTML file that renders the analysis in the CompSet web app's visual style. Do NOT output markdown tables to the conversation. Instead:
 
-### 1. Company Overview
+1. **Read the HTML template** at `~/.claude/skills/comps-analysis/template.html` using the Read tool
+2. **Replace all `{{PLACEHOLDER}}` tokens** in the template with the actual data from your research
+3. **Write the completed HTML** to `/tmp/CompSet_[CompanyName]_[Date].html` using the Write tool
+4. **Open it in the browser** using Bash: `open /tmp/CompSet_[CompanyName]_[Date].html` (macOS) or `xdg-open` (Linux)
+5. **Tell the user** the file path and that it's open in their browser
 
-| Field | Value |
-|-------|-------|
-| **Company** | [Name] |
-| **Sector** | [Sector] — [Sub-sector] |
-| **Description** | [2-3 sentences] |
-| **Key Value Drivers** | [driver 1], [driver 2], [driver 3] |
+### Placeholder Reference
 
-### 2. Public Comparable Companies
+Replace each placeholder as follows:
 
-| Company | Ticker | Tier | Rationale |
-|---------|--------|------|-----------|
-| ... | NYSE: XYZ | Direct / Sector / Aspirational | One specific sentence |
+- `{{DATE}}` — today's date formatted as "February 21, 2026"
+- `{{COMPANY_NAME}}` — the target company name
+- `{{SECTOR}}` — the sector classification
+- `{{SUB_SECTOR}}` — the sub-sector classification
+- `{{DESCRIPTION}}` — the 2-3 sentence business description
+- `{{VALUE_DRIVERS}}` — generate one `<span class="driver-tag">Driver Name</span>` per value driver, all inline
+- `{{PUBLIC_COMPS_ROWS}}` — generate one `<tr>` per public comp:
+  ```html
+  <tr>
+    <td class="company">Company Name</td>
+    <td class="ticker">NYSE: XYZ</td>
+    <td><span class="tier tier-direct">Direct</span></td>
+    <td class="rationale">One sentence rationale</td>
+  </tr>
+  ```
+  Use `tier-direct`, `tier-sector`, or `tier-aspirational` class for the tier badge.
 
-### 3. Public Comps — Key Performance Indicators
+- `{{PUBLIC_KPI_HEADERS}}` — generate one `<th class="right">Metric Name</th>` per KPI metric column
+- `{{PUBLIC_KPI_ROWS}}` — generate one `<tr>` per public comp:
+  ```html
+  <tr>
+    <td class="company">Company Name</td>
+    <td class="ticker">NYSE: XYZ</td>
+    <td class="right"><span class="val">$150.0B</span></td>
+    <td class="right"><span class="na">N/A</span></td>
+    ...
+  </tr>
+  ```
+  Use `<span class="val">` for real values, `<span class="na">` for N/A/NM/—, `<span class="excluded">value†</span>` for outlier-excluded values. Add `<span class="est">E</span>` after estimated values.
 
-A wide markdown table with:
-- Companies as rows (including Mean and Median as the last two rows)
-- All 10 mandatory metrics + 2-4 sector-specific metrics as columns
-- Right-align all numeric values
-- Flag estimated data with `(E)`
-- Show `N/A` for genuinely unavailable data
-- Show `NM` for negative EBITDA multiples
-- Mark outliers excluded from Mean/Median with `†`
+- `{{PUBLIC_KPI_MEAN_ROW}}` — the Mean summary row:
+  ```html
+  <tr class="summary summary-first">
+    <td class="company">Mean</td>
+    <td></td>
+    <td class="right"><span class="val">$85.3B</span></td>
+    ...
+  </tr>
+  ```
 
-### 4. Private Comparable Companies
+- `{{PUBLIC_KPI_MEDIAN_ROW}}` — the Median summary row:
+  ```html
+  <tr class="summary">
+    <td class="company">Median</td>
+    <td></td>
+    <td class="right"><span class="val">$62.1B</span></td>
+    ...
+  </tr>
+  ```
 
-| Company | Stage | Last Valuation | Tier | Rationale |
-|---------|-------|---------------|------|-----------|
-| ... | Series C | $2.5B (Jan 2024) | Direct | One specific sentence |
+- `{{PUBLIC_OUTLIER_NOTE}}` — if any multiples were excluded: `<p class="meta-note">† Excluded from Mean/Median (above 50x threshold)</p>`, otherwise empty string
 
-### 5. Private Comps — Key Performance Indicators
+- `{{PRIVATE_COMPS_ROWS}}` — generate one `<tr>` per private comp:
+  ```html
+  <tr>
+    <td class="company">Company Name</td>
+    <td>Series C</td>
+    <td>$2.5B</td>
+    <td><span class="tier tier-direct">Direct</span></td>
+    <td class="rationale">One sentence rationale</td>
+  </tr>
+  ```
 
-Same metric columns as the public table. Every data point must include source and date. Include Mean and Median summary rows.
+- `{{PRIVATE_KPI_HEADERS}}` — same as public but without Ticker column
+- `{{PRIVATE_KPI_ROWS}}` — same structure as public KPI rows but without Ticker column. Add `<span class="est">src</span>` for source annotations.
+- `{{PRIVATE_KPI_MEAN_ROW}}` — Mean row without Ticker column
+- `{{PRIVATE_KPI_MEDIAN_ROW}}` — Median row without Ticker column
+- `{{PRIVATE_OUTLIER_NOTE}}` — same as public outlier note
 
-### 6. Analyst Notes
+- `{{FOOTNOTES}}` — if there are source footnotes:
+  ```html
+  <div class="footnotes">
+    <p><sup>1</sup> Source description — Date</p>
+    <p><sup>2</sup> Source description — Date</p>
+  </div>
+  ```
+  Otherwise empty string.
 
-3-5 bullet points covering:
-- **Data quality** — which comps had sparse data and why
-- **Closest comps** — which are the most relevant pure-play comps and why
-- **Key multiples** — which valuation metrics matter most for this sector and stage, with trading ranges on both LTM and NTM basis
-- **LTM vs NTM spread** — how public comps trade on LTM vs NTM and what that implies
-- **Valuation implications** — where the subject company might fall relative to the comp set based on its growth profile and business quality
+- `{{ANALYST_NOTES}}` — generate one `<li>` per analyst note:
+  ```html
+  <li>Note text here covering a key observation</li>
+  ```
 
-### 7. Disclaimer
+### Mean and Median Calculation Rules
 
-Always end with:
+When generating the Mean and Median rows:
+- Parse all numeric values from the column (strip `$`, `B`, `M`, `%`, `x` to get raw numbers)
+- Skip `N/A`, `NM`, `—`, and blank cells
+- For **multiple columns** (values ending in `x`): exclude any value above **50x** from the calculation. Mark those cells with `<span class="excluded">361.0x<sup>†</sup></span>` in the data rows
+- Format Mean/Median values to match the column type:
+  - Dollar columns → `$X.XB` or `$XXXM`
+  - Percentage columns → `X.X%`
+  - Multiple columns → `X.Xx`
+- If fewer than 2 valid data points remain after exclusion, show `<span class="na">—</span>`
 
-> *This analysis is for directional reference only. Public comp data sourced from public filings and web search. Private comp data sourced from publicly available press and announcements only. Verify all figures before use in investor materials.*
+### After Writing the File
+
+After the HTML file is written and opened, also provide a brief summary in the conversation:
+- Company name and sector
+- Number of public comps and private comps found
+- The file path for reference
+- Note that they can print the page or save as PDF from the browser
 
 ---
 
@@ -226,3 +288,4 @@ Always end with:
 8. **IB tone** — precise, numbers-forward, no fluff, no marketing language.
 9. **Real tickers only** — verify every ticker is correct and currently listed.
 10. **Sector-specific metrics only** — do not apply irrelevant multiples (e.g., no P/E for pre-profit SaaS).
+11. **Always output as HTML file** — never dump raw markdown tables into the conversation. The HTML file IS the deliverable.

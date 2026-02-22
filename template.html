@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CompSet — {{COMPANY_NAME}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0A2540;
+  --navy-light: #1A3A5C;
+  --offwhite: #F9F9F9;
+  --border: #E5E5E5;
+  --green: #057A55;
+  --grey: #6B7280;
+  --summary-bg: #F0F4F8;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'DM Sans', system-ui, sans-serif; background: #fff; color: #000; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: 'DM Serif Display', Georgia, serif; }
+.container { max-width: 1152px; margin: 0 auto; padding: 0 24px; }
+header { border-bottom: 1px solid var(--border); }
+header .container { padding-top: 20px; padding-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+header h1 { font-size: 24px; font-weight: 700; color: var(--navy); letter-spacing: -0.02em; }
+header .date { font-size: 12px; color: var(--grey); }
+main { padding: 32px 0; }
+section { margin-bottom: 32px; }
+section h2 { font-size: 20px; font-weight: 700; color: var(--navy); margin-bottom: 16px; }
+.summary-bar { background: var(--offwhite); border: 1px solid var(--border); border-radius: 4px; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+.summary-bar .label { font-size: 14px; color: var(--grey); }
+.summary-bar h3 { font-size: 20px; font-weight: 700; color: var(--navy); }
+.badge { font-size: 12px; color: var(--grey); background: #fff; border: 1px solid var(--border); padding: 4px 12px; border-radius: 4px; }
+.card { background: var(--offwhite); border: 1px solid var(--border); border-radius: 4px; padding: 24px; }
+.card h3 { font-size: 18px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+.card .sector-badge { font-size: 12px; font-weight: 600; color: var(--navy); background: #fff; border: 1px solid var(--border); padding: 4px 12px; border-radius: 4px; white-space: nowrap; }
+.card .description { font-size: 14px; color: #1f2937; line-height: 1.6; margin: 16px 0; }
+.card .drivers-label { font-size: 11px; font-weight: 600; color: var(--grey); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+.card .driver-tag { display: inline-block; font-size: 12px; padding: 6px 12px; background: #fff; border: 1px solid var(--border); border-radius: 4px; color: var(--navy); margin: 0 8px 8px 0; }
+.card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 4px; }
+table th { background: var(--navy); color: #fff; padding: 10px 16px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; text-align: left; white-space: nowrap; }
+table th.right { text-align: right; }
+table td { padding: 10px 16px; border-top: 1px solid var(--border); }
+table tr:nth-child(even) td { background: var(--offwhite); }
+table tr:nth-child(odd) td { background: #fff; }
+td.company { font-weight: 500; color: var(--navy); }
+td.ticker { color: var(--grey); font-family: 'DM Sans', monospace; font-size: 12px; }
+td.right { text-align: right; font-family: 'DM Sans', monospace; font-size: 12px; }
+td.right .val { color: var(--navy); }
+td.right .na { color: var(--grey); }
+td.right .excluded { color: #d1d5db; }
+td.right sup { color: #9ca3af; font-size: 9px; margin-left: 2px; }
+td.right .est { color: var(--grey); font-size: 10px; margin-left: 2px; }
+.tier { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 4px; }
+.tier-direct { background: var(--navy); color: #fff; }
+.tier-sector { background: #e5e7eb; color: var(--navy); }
+.tier-aspirational { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+td.rationale { color: var(--grey); font-size: 12px; }
+td.source { color: var(--grey); font-size: 11px; }
+tr.summary td { background: var(--summary-bg) !important; font-weight: 600; }
+tr.summary-first td { border-top: 2px solid #d1d5db; }
+.notes-list { list-style: none; padding: 0; }
+.notes-list li { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 1.6; margin-bottom: 12px; }
+.notes-list li::before { content: ''; flex-shrink: 0; width: 6px; height: 6px; background: var(--navy); border-radius: 50%; margin-top: 8px; }
+.footnotes { margin-top: 12px; }
+.footnotes p { font-size: 11px; color: var(--grey); margin-bottom: 4px; }
+.footnotes sup { margin-right: 2px; }
+.meta-note { font-size: 11px; color: var(--grey); font-style: italic; margin-top: 8px; }
+.disclaimer { border-top: 1px solid var(--border); padding-top: 24px; margin-top: 32px; padding-bottom: 48px; }
+.disclaimer p { font-size: 12px; color: var(--grey); line-height: 1.6; max-width: 896px; }
+.disclaimer strong { font-weight: 600; }
+@media print {
+  body { font-size: 11px; }
+  .container { max-width: 100%; padding: 0 12px; }
+  header { border-bottom: 2px solid var(--navy); }
+  .table-wrap { overflow: visible; }
+  table { font-size: 10px; }
+  table th, table td { padding: 4px 8px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+<div class="container">
+  <h1>CompSet</h1>
+  <span class="date">{{DATE}}</span>
+</div>
+</header>
+
+<main class="container">
+
+<!-- Summary Bar -->
+<div class="summary-bar">
+  <div>
+    <span class="label">Analysis for</span>
+    <h3>{{COMPANY_NAME}}</h3>
+  </div>
+  <span class="badge">{{SECTOR}} / {{SUB_SECTOR}}</span>
+</div>
+
+<!-- 1. Company Overview -->
+<section>
+  <h2>Company Overview</h2>
+  <div class="card">
+    <div class="card-header">
+      <h3>{{COMPANY_NAME}}</h3>
+      <span class="sector-badge">{{SECTOR}} — {{SUB_SECTOR}}</span>
+    </div>
+    <p class="description">{{DESCRIPTION}}</p>
+    <div>
+      <p class="drivers-label">Key Value Drivers</p>
+      {{VALUE_DRIVERS}}
+    </div>
+  </div>
+</section>
+
+<!-- 2. Public Comparable Companies -->
+<section>
+  <h2>Public Comparable Companies</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Company</th><th>Ticker</th><th>Tier</th><th>Rationale</th>
+      </tr></thead>
+      <tbody>
+        {{PUBLIC_COMPS_ROWS}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 3. Public Comps — KPIs -->
+<section>
+  <h2>Public Comps — Key Performance Indicators</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Company</th><th>Ticker</th>{{PUBLIC_KPI_HEADERS}}
+      </tr></thead>
+      <tbody>
+        {{PUBLIC_KPI_ROWS}}
+        {{PUBLIC_KPI_MEAN_ROW}}
+        {{PUBLIC_KPI_MEDIAN_ROW}}
+      </tbody>
+    </table>
+  </div>
+  <p class="meta-note">E = Estimated value. All multiples shown as reported or calculated from available data.</p>
+  {{PUBLIC_OUTLIER_NOTE}}
+</section>
+
+<!-- 4. Private Comparable Companies -->
+<section>
+  <h2>Private Comparable Companies</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Company</th><th>Stage</th><th>Last Valuation</th><th>Tier</th><th>Rationale</th>
+      </tr></thead>
+      <tbody>
+        {{PRIVATE_COMPS_ROWS}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 5. Private Comps — KPIs -->
+<section>
+  <h2>Private Comps — Key Performance Indicators</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Company</th>{{PRIVATE_KPI_HEADERS}}
+      </tr></thead>
+      <tbody>
+        {{PRIVATE_KPI_ROWS}}
+        {{PRIVATE_KPI_MEAN_ROW}}
+        {{PRIVATE_KPI_MEDIAN_ROW}}
+      </tbody>
+    </table>
+  </div>
+  {{FOOTNOTES}}
+  <p class="meta-note">E = Estimated value. All multiples shown as reported or calculated from available data.</p>
+  {{PRIVATE_OUTLIER_NOTE}}
+</section>
+
+<!-- 6. Analyst Notes -->
+<section>
+  <h2>Analyst Notes</h2>
+  <div class="card">
+    <ul class="notes-list">
+      {{ANALYST_NOTES}}
+    </ul>
+  </div>
+</section>
+
+<!-- Disclaimer -->
+<div class="disclaimer">
+  <p><strong>Disclaimer:</strong> This analysis is generated using AI with web search and may contain inaccuracies. Financial data should be independently verified before use in any investment decision. "Estimated" values are approximations from public sources and may not reflect actual figures. Private company valuations are based on publicly reported funding rounds and may be outdated. This tool is for informational purposes only and does not constitute financial advice.</p>
+</div>
+
+</main>
+</body>
+</html>
